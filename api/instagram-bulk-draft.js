@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "./_ig_lib.js";
+import { resolveMediaType } from "./_ig_publish.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).end();
@@ -16,9 +17,19 @@ export default async function handler(req, res) {
   }
 
   const rows = posts.map((p) => {
-    const urls = Array.isArray(p.imageUrls) && p.imageUrls.length > 0 ? p.imageUrls : [p.imageUrl];
+    const urls =
+      Array.isArray(p.imageUrls) && p.imageUrls.length > 0 ? p.imageUrls : p.imageUrl ? [p.imageUrl] : null;
+
+    // altText for a single image, altTexts for one-per-carousel-slide. Written
+    // by the weekly content task so nothing goes out without a description.
+    const altTexts = Array.isArray(p.altTexts) && p.altTexts.length > 0 ? p.altTexts : null;
+
     return {
       image_urls: urls,
+      video_url: p.videoUrl || null,
+      media_type: resolveMediaType({ mediaType: p.mediaType, videoUrl: p.videoUrl, imageUrls: urls || [] }),
+      alt_text: p.altText || null,
+      alt_texts: altTexts,
       caption: p.caption || "",
       scheduled_for: p.scheduledFor,
       status: "draft",

@@ -1,0 +1,184 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flyptide — Queue a Reel or Story</title>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; max-width: 480px; margin: 40px auto; padding: 0 20px; background: #FAFAF8; color: #1C2B33; }
+  h1 { font-size: 20px; margin-bottom: 4px; }
+  p.sub { color: #8A9299; font-size: 13px; margin-top: 0; margin-bottom: 24px; }
+  label { font-size: 12px; color: #5B646C; display: block; margin-bottom: 4px; font-weight: 600; }
+  textarea, input[type=password], input[type=datetime-local], select { width: 100%; padding: 10px; border: 1px solid #DEDBD2; border-radius: 8px; font-size: 14px; box-sizing: border-box; margin-bottom: 16px; font-family: inherit; background: white; }
+  textarea { height: 140px; resize: vertical; }
+  input[type=file] { margin-bottom: 12px; }
+  video { width: 100%; border-radius: 8px; border: 1px solid #DEDBD2; margin-bottom: 8px; display: none; }
+  .meta { font-size: 11px; color: #8A9299; margin-bottom: 16px; }
+  .warn { font-size: 12px; color: #C0392B; margin-bottom: 16px; display: none; }
+  button { width: 100%; padding: 13px; background: #127D77; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; }
+  button:disabled { background: #B7BEC4; cursor: default; }
+  #status { margin-top: 14px; font-size: 13px; white-space: pre-wrap; line-height: 1.5; }
+  .ok { color: #127D77; } .err { color: #C0392B; }
+  #captionWrap.hidden { display: none; }
+</style>
+</head>
+<body>
+<h1>Queue a Reel or Story</h1>
+<p class="sub">The video uploads straight to storage, then publishes itself at the time you pick — same queue as your carousels.</p>
+
+<label>Your publish secret</label>
+<input type="password" id="secret" placeholder="Paste your INSTAGRAM_PUBLISH_SECRET" autocomplete="off">
+
+<label>Format</label>
+<select id="mediaType">
+  <option value="REELS">Reel — shows in feed, Reels tab and Explore</option>
+  <option value="STORIES">Story — disappears after 24 hours</option>
+</select>
+
+<label>Video file</label>
+<input type="file" id="videoFile" accept="video/mp4,video/quicktime,video/*">
+<video id="preview" controls muted playsinline></video>
+<div class="meta" id="meta"></div>
+<div class="warn" id="warn"></div>
+
+<div id="captionWrap">
+  <label>Caption</label>
+  <textarea id="caption" placeholder="Caption for the Reel..."></textarea>
+</div>
+
+<label>Publish at</label>
+<input type="datetime-local" id="scheduledFor">
+
+<button id="scheduleBtn">Upload &amp; Schedule</button>
+<div id="status"></div>
+
+<script>
+const secretInput = document.getElementById('secret');
+const savedSecret = sessionStorage.getItem('ig_secret');
+if (savedSecret) secretInput.value = savedSecret;
+
+const dtInput = document.getElementById('scheduledFor');
+dtInput.value = new Date(Date.now() + 60 * 60 * 1000).toISOString().slice(0, 16);
+
+const fileInput = document.getElementById('videoFile');
+const preview = document.getElementById('preview');
+const meta = document.getElementById('meta');
+const warn = document.getElementById('warn');
+const typeSelect = document.getElementById('mediaType');
+const captionWrap = document.getElementById('captionWrap');
+
+// Instagram ignores captions on Stories, so don't pretend the box does anything.
+typeSelect.addEventListener('change', () => {
+  captionWrap.classList.toggle('hidden', typeSelect.value === 'STORIES');
+  checkVideo();
+});
+
+let chosenFile = null;
+
+function checkVideo() {
+  warn.style.display = 'none';
+  warn.textContent = '';
+  if (!chosenFile) return;
+
+  const problems = [];
+  const mb = chosenFile.size / (1024 * 1024);
+  if (mb > 90) problems.push(`This file is ${mb.toFixed(0)}MB. Large files can fail to upload — under 90MB is safest.`);
+
+  const secs = preview.duration;
+  if (secs && !isNaN(secs)) {
+    if (typeSelect.value === 'STORIES' && secs > 60) {
+      problems.push(`Stories cap at 60 seconds and this is ${Math.round(secs)}s — Instagram will reject it.`);
+    }
+    if (typeSelect.value === 'REELS' && secs > 900) {
+      problems.push(`Reels cap at 15 minutes and this is ${Math.round(secs / 60)} minutes.`);
+    }
+    if (typeSelect.value === 'REELS' && secs < 3) {
+      problems.push(`Reels need to be at least 3 seconds and this is ${secs.toFixed(1)}s.`);
+    }
+  }
+
+  if (preview.videoWidth && preview.videoHeight) {
+    const ratio = preview.videoWidth / preview.videoHeight;
+    if (ratio > 0.58) {
+      problems.push(`This video is ${preview.videoWidth}x${preview.videoHeight}. Reels and Stories want vertical 9:16 (e.g. 1080x1920) — anything wider gets cropped or letterboxed.`);
+    }
+  }
+
+  if (problems.length) {
+    warn.innerHTML = '⚠️ ' + problems.join('<br>⚠️ ');
+    warn.style.display = 'block';
+  }
+}
+
+fileInput.addEventListener('change', () => {
+  chosenFile = fileInput.files[0] || null;
+  if (!chosenFile) { preview.style.display = 'none'; meta.textContent = ''; return; }
+  preview.src = URL.createObjectURL(chosenFile);
+  preview.style.display = 'block';
+  meta.textContent = `${chosenFile.name} — ${(chosenFile.size / (1024 * 1024)).toFixed(1)}MB`;
+});
+
+preview.addEventListener('loadedmetadata', () => {
+  meta.textContent = `${chosenFile.name} — ${(chosenFile.size / (1024 * 1024)).toFixed(1)}MB, ${Math.round(preview.duration)}s, ${preview.videoWidth}x${preview.videoHeight}`;
+  checkVideo();
+});
+
+document.getElementById('scheduleBtn').addEventListener('click', async () => {
+  const secret = secretInput.value;
+  const mediaType = typeSelect.value;
+  const caption = document.getElementById('caption').value;
+  const status = document.getElementById('status');
+  const btn = document.getElementById('scheduleBtn');
+
+  if (!secret) return alert('Enter your publish secret first');
+  if (!chosenFile) return alert('Choose a video file first');
+
+  sessionStorage.setItem('ig_secret', secret);
+  btn.disabled = true;
+  status.className = '';
+  status.textContent = 'Getting an upload link...';
+
+  try {
+    const signRes = await fetch('/api/instagram-upload', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-publish-secret': secret },
+      body: JSON.stringify({ mediaKind: 'video', filename: chosenFile.name, contentType: chosenFile.type }),
+    });
+    const signed = await signRes.json();
+    if (!signRes.ok) throw new Error(JSON.stringify(signed));
+
+    status.textContent = `Uploading ${(chosenFile.size / (1024 * 1024)).toFixed(1)}MB — this can take a minute, don't close the tab...`;
+    const putRes = await fetch(signed.uploadUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': chosenFile.type || 'video/mp4' },
+      body: chosenFile,
+    });
+    if (!putRes.ok) throw new Error(`Upload failed (${putRes.status}). If the file is very large, try a shorter or more compressed export.`);
+
+    status.textContent = 'Uploaded. Scheduling...';
+    const scheduledFor = new Date(dtInput.value).toISOString();
+    const res = await fetch('/api/instagram-drafts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-publish-secret': secret },
+      body: JSON.stringify({
+        videoUrl: signed.url,
+        mediaType,
+        caption: mediaType === 'STORIES' ? '' : caption,
+        scheduledFor,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(JSON.stringify(data));
+
+    status.className = 'ok';
+    status.textContent = `✅ ${mediaType === 'STORIES' ? 'Story' : 'Reel'} scheduled for ${new Date(data.scheduledFor).toLocaleString()} — it will post itself automatically.\n\nInstagram needs a minute or two to process video after it's sent, so it may appear slightly after that time.`;
+  } catch (err) {
+    status.className = 'err';
+    status.textContent = '❌ ' + err.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

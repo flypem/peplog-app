@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "./_ig_lib.js";
+import { resolveMediaType } from "./_ig_publish.js";
 
 function page(title, message, color) {
   return `<!doctype html><html><body style="font-family:-apple-system,system-ui,sans-serif;max-width:400px;margin:80px auto;text-align:center;color:#1C2B33;">
@@ -6,22 +7,31 @@ function page(title, message, color) {
 }
 
 export default async function handler(req, res) {
-  // POST — direct single/carousel scheduling (used by the "Approve &
-  // Schedule" button on post.html, already-approved-by-a-human, so it goes
-  // straight to "pending" rather than "draft").
+  // POST — direct single/carousel/video scheduling (used by the "Approve &
+  // Schedule" button on post.html, carousel.html and video.html, already-
+  // approved-by-a-human, so it goes straight to "pending" rather than "draft").
   if (req.method === "POST") {
     const secret = req.headers["x-publish-secret"];
     if (!process.env.INSTAGRAM_PUBLISH_SECRET || secret !== process.env.INSTAGRAM_PUBLISH_SECRET) {
       return res.status(403).json({ error: "Forbidden" });
     }
-    const { imageUrl, imageUrls, caption, scheduledFor } = req.body || {};
+    const { imageUrl, imageUrls, videoUrl, mediaType, caption, scheduledFor, altText, altTexts } = req.body || {};
     const urls = Array.isArray(imageUrls) && imageUrls.length > 0 ? imageUrls : imageUrl ? [imageUrl] : null;
-    if (!urls || !scheduledFor) {
-      return res.status(400).json({ error: "imageUrl(s) and scheduledFor are required" });
+    if ((!urls && !videoUrl) || !scheduledFor) {
+      return res.status(400).json({ error: "imageUrl(s) or videoUrl, plus scheduledFor, are required" });
     }
     const { data, error } = await supabaseAdmin
       .from("scheduled_posts")
-      .insert({ image_urls: urls, caption: caption || "", scheduled_for: scheduledFor, status: "pending" })
+      .insert({
+        image_urls: urls,
+        video_url: videoUrl || null,
+        media_type: resolveMediaType({ mediaType, videoUrl, imageUrls: urls || [] }),
+        alt_text: altText || null,
+        alt_texts: Array.isArray(altTexts) && altTexts.length > 0 ? altTexts : null,
+        caption: caption || "",
+        scheduled_for: scheduledFor,
+        status: "pending",
+      })
       .select()
       .single();
     if (error) return res.status(400).json({ error: error.message });
