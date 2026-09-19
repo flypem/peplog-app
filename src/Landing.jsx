@@ -1,6 +1,5 @@
 import React from "react";
 import {
-  FlaskConical,
   Calculator,
   Package,
   MapPin,
@@ -53,7 +52,7 @@ export default function Landing({ onGetStarted }) {
     >
       <header className="px-5 py-5 flex items-center justify-between max-w-4xl mx-auto">
         <div className="flex items-center gap-2">
-          <FlaskConical size={22} color={TEAL} strokeWidth={2} />
+          <img src="/logo-mark.png" alt="Flyptide" width={28} height={28} />
           <span className="text-lg font-semibold tracking-tight">Flyptide</span>
         </div>
         <button onClick={onGetStarted} className="text-sm font-medium" style={{ color: TEAL }}>

@@ -575,7 +575,7 @@ export default function Flyptide() {
       <header className="px-5 pt-6 pb-4 border-b flex items-center justify-between" style={{ borderColor: LINE }}>
         <div>
           <div className="flex items-center gap-2">
-            <FlaskConical size={22} color={TEAL} strokeWidth={2} />
+            <img src="/logo-mark.png" alt="Flyptide" width={28} height={28} />
             <h1 className="text-xl font-semibold tracking-tight">Flyptide</h1>
             <PlanBadge isPro={isPro} />
           </div>

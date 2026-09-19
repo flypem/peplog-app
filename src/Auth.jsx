@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { supabase } from "./lib/supabaseClient";
-import { FlaskConical, Mail } from "lucide-react";
+import { Mail } from "lucide-react";
 
 export default function Auth({ onBack } = {}) {
   const [email, setEmail] = useState("");
@@ -34,7 +34,7 @@ export default function Auth({ onBack } = {}) {
           </button>
         )}
         <div className="flex items-center gap-2 mb-6 justify-center">
-          <FlaskConical size={24} color="#127D77" />
+          <img src="/logo-mark.png" alt="Flyptide" width={32} height={32} />
           <h1 className="text-xl font-semibold" style={{ color: "#1C2B33" }}>Flyptide</h1>
         </div>
 
