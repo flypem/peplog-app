@@ -29,6 +29,7 @@ import { loadKey, saveKey } from "./lib/storage";
 import { fetchPlan, ensureProfileExists } from "./lib/profile";
 import { startCheckout, openBillingPortal } from "./lib/stripe";
 import Auth from "./Auth";
+import Landing from "./Landing";
 
 // ---------- constants ----------
 const DEFAULT_SITES = [
@@ -229,6 +230,7 @@ function SyringeGauge({ units, scale }) {
 export default function Flyptide() {
   const [session, setSession] = useState(null);
   const [authChecked, setAuthChecked] = useState(false);
+  const [showAuth, setShowAuth] = useState(false);
   const [tab, setTab] = useState("calc");
   const [vials, setVials] = useState([]);
   const [log, setLog] = useState([]);
@@ -561,7 +563,11 @@ export default function Flyptide() {
     return <div style={{ background: PAPER, minHeight: "100vh" }} />;
   }
   if (!session) {
-    return <Auth />;
+    return showAuth ? (
+      <Auth onBack={() => setShowAuth(false)} />
+    ) : (
+      <Landing onGetStarted={() => setShowAuth(true)} />
+    );
   }
 
   return (

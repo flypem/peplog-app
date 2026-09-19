@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { supabase } from "./lib/supabaseClient";
 import { FlaskConical, Mail } from "lucide-react";
 
-export default function Auth() {
+export default function Auth({ onBack } = {}) {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
@@ -24,6 +24,15 @@ export default function Auth() {
   return (
     <div className="min-h-screen flex items-center justify-center px-6" style={{ background: "#FAFAF8" }}>
       <div className="w-full max-w-sm">
+        {onBack && (
+          <button
+            onClick={onBack}
+            className="text-xs mb-4"
+            style={{ color: "#8A9299" }}
+          >
+            ← Back
+          </button>
+        )}
         <div className="flex items-center gap-2 mb-6 justify-center">
           <FlaskConical size={24} color="#127D77" />
           <h1 className="text-xl font-semibold" style={{ color: "#1C2B33" }}>Flyptide</h1>
