@@ -1,0 +1,17 @@
+name: Workflow Keep-Alive
+on:
+  schedule:
+    - cron: "17 14 * * 1"
+  workflow_dispatch:
+permissions:
+  actions: write
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for wf in instagram-process-queue.yml instagram-refresh.yml keep-alive.yml; do
+            gh workflow enable "$wf" --repo "$GITHUB_REPOSITORY"
+          done
